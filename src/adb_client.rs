@@ -94,10 +94,33 @@ impl AdbClient {
     }
 
     pub fn clear_app_cache_data(&self, device: &str, package_name: &str) -> Result<()> {
-        let _output = self.adb.run(&["-s", device, "shell", "pm", "clear", "--cache-only", package_name])?;
-        println!("Output result: {_output:?}");
-
-        Ok(())
+        let info = self.adb.device_info(device)?;
+        match info.sdk {
+            Some(sdk) => {
+                let sdk_version = sdk.parse::<i32>().unwrap_or_default();
+                // Only works on Android 13 and later. Earlier versions just ignore
+                // the cache-only flag, which deletes the data
+                if sdk_version >= 33 {
+                    let _output = self.adb.run(&[
+                        "-s",
+                        device,
+                        "shell",
+                        "pm",
+                        "clear",
+                        "--cache-only",
+                        package_name,
+                    ]);
+                    Ok(())
+                } else {
+                    // Do not run command. It will delete the app data
+                    Ok(())
+                }
+            }
+            None => {
+                // Having issue accessing sdk
+                Ok(())
+            }
+        }
     }
 
     pub fn force_kill_app(&self, device: &str, package_name: &str) -> Result<()> {
