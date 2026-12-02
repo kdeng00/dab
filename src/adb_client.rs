@@ -105,7 +105,7 @@ impl AdbClient {
                 // Only works on Android 13 and later (SDK 33). Earlier versions just ignore
                 // the cache-only flag, which deletes the data
                 if sdk_version >= MINIMUM_SDK_VERSION_CACHING {
-                    let _output = match self.adb.run(&[
+                    let output = match self.adb.run(&[
                         "-s",
                         device,
                         "shell",
@@ -119,6 +119,7 @@ impl AdbClient {
                             return Err(e);
                         }
                     };
+                    println!("Output: {:?}", output);
                     Ok(())
                 } else if sdk_version == i32::default() {
                     Err(androkit::Error::msg(
