@@ -45,6 +45,9 @@ pub struct AdbClient {
     adb: Adb,
 }
 
+/// Constant for minimum Android SDK version required to clear only the app's
+/// cache data and not the data. Earlier Android SDK versions intreprets the
+/// cache only clear flag as clear all app data. That's a no no.
 const MINIMUM_SDK_VERSION_CACHING: i32 = 33;
 
 impl AdbClient {
