@@ -45,6 +45,8 @@ pub struct AdbClient {
     adb: Adb,
 }
 
+const MINIMUM_SDK_VERSION_CACHING: i32 = 33;
+
 impl AdbClient {
     pub fn new() -> Result<Self> {
         Ok(Self { adb: Adb::new()? })
@@ -94,14 +96,13 @@ impl AdbClient {
     }
 
     pub fn clear_app_cache_data(&self, device: &str, package_name: &str) -> Result<()> {
-        let info = self.adb.device_info(device)?;
-        match info.sdk {
+        match self.adb.device_info(device)?.sdk {
             Some(sdk) => {
                 let sdk_version = sdk.parse::<i32>().unwrap_or_default();
-                // Only works on Android 13 and later. Earlier versions just ignore
+                // Only works on Android 13 and later (SDK 33). Earlier versions just ignore
                 // the cache-only flag, which deletes the data
-                if sdk_version >= 33 {
-                    let _output = self.adb.run(&[
+                if sdk_version >= MINIMUM_SDK_VERSION_CACHING {
+                    let _output = match self.adb.run(&[
                         "-s",
                         device,
                         "shell",
@@ -109,16 +110,28 @@ impl AdbClient {
                         "clear",
                         "--cache-only",
                         package_name,
-                    ]);
+                    ]) {
+                        Ok(t) => t,
+                        Err(e) => {
+                            return Err(e);
+                        }
+                    };
                     Ok(())
+                } else if sdk_version == i32::default() {
+                    Err(androkit::Error::msg(format!(
+                        "Android SDK version could not be fetched"
+                    )))
                 } else {
                     // Do not run command. It will delete the app data
-                    Ok(())
+                    Err(androkit::Error::msg(format!(
+                        "SDK version must be at minimum {}. Current SDK version {}",
+                        MINIMUM_SDK_VERSION_CACHING, sdk_version
+                    )))
                 }
             }
             None => {
                 // Having issue accessing sdk
-                Ok(())
+                Err(androkit::Error::msg("SDK version could not be retrieved"))
             }
         }
     }
