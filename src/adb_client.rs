@@ -121,9 +121,9 @@ impl AdbClient {
                     };
                     Ok(())
                 } else if sdk_version == i32::default() {
-                    Err(androkit::Error::msg(format!(
-                        "Android SDK version could not be fetched"
-                    )))
+                    Err(androkit::Error::msg(
+                        "Android SDK version could not be fetched".to_string(),
+                    ))
                 } else {
                     // Do not run command. It will delete the app data
                     Err(androkit::Error::msg(format!(
